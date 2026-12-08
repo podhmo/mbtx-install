@@ -24,8 +24,8 @@ pub fn overwrite_allowed(
 /// map — fail closed, so an unreadable manifest still blocks overwrites
 /// of unknown binaries.
 pub async fn load_manifest(path : String) -> Map[String, Json] {
-  let data = @fs.read_file(path) catch { _ => return Map([]) }
-  let json = data.json() catch {
+  let data = @fs.read_text(path) catch { _ => return Map([]) }
+  let json = @json.parse(data) catch {
     _ => {
       eprintln("warning: ignoring malformed manifest '\{path}'")
       return Map([])
@@ -91,13 +91,13 @@ pub async fn record_install(
   let root : Map[String, Json] = Map([])
   root["installs"] = Json::object(installs)
   let out = Json::object(root).stringify() + "\n"
-  @fs.mkdir(dirname(path), recursive=true, allow_exist=true) catch {
+  @fs.mkdir(dirname(path), recursive=true, allow_existing=true) catch {
     err => {
       eprintln("warning: cannot create manifest directory: \{err}")
       return
     }
   }
-  @fs.write_file(path, out, create_mode=CreateOrTruncate, permission=0o644) catch {
+  @fs.write_text(path, out, create_mode=CreateOrTruncate, permission=0o644) catch {
     err => eprintln("warning: cannot write manifest '\{path}': \{err}")
   }
 }
