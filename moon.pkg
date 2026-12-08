@@ -1,5 +1,5 @@
 import {
-  "moonbitlang/async",
+  "moonbitlang/async" @_,
   "moonbitlang/core/env",
   "podhmo/mbtx-install/installer",
 }

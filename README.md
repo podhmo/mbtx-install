@@ -8,8 +8,10 @@ experience for MoonBit scripts.
 
 ## Install
 
-Requires the `moon` toolchain on `PATH` (MoonBit `v0.10.20` or later; CI
-tests against both that version and the latest release).
+Requires a recent `moon` toolchain on `PATH` — only the latest release is
+supported (CI tracks `latest`). Note that current toolchains require
+`.mbtx` scripts to declare imports inside `---` frontmatter; the older
+unfenced `import` block is rejected.
 
 From [mooncakes](https://mooncakes.io/docs/podhmo/mbtx-install):
 
