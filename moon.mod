@@ -12,8 +12,4 @@ keywords = [ "mbtx", "moonbit", "install", "cli" ]
 
 description = "tiny install command for one .mbtx file"
 
-import {
-  "moonbitlang/async@0.22.4",
-}
-
 preferred_target = "native"

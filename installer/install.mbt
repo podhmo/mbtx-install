@@ -101,7 +101,7 @@ async fn Config::install(self : Config) -> Int32 {
     )
     return 1
   }
-  @fs.mkdir(workdir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(workdir, recursive=true, allow_existing=true) catch {
     err => {
       eprintln("error: cannot create cache directory '\{workdir}': \{err}")
       return 1
@@ -120,22 +120,31 @@ async fn Config::install(self : Config) -> Int32 {
   // ---- real build: -v passes moon's logs through, otherwise they are
   // captured and only replayed on failure ----
   let status = if self.verbose {
-    @shell.Cmd("moon", build_args, stdout=Inherit, stderr=Inherit).status() catch {
+    let result = @process.run("moon", build_args) catch {
       err => {
         eprintln("error: failed to run `moon`: \{err}")
         return 1
       }
     }
+    result.exit_code
   } else {
-    let out = @shell.Cmd("moon", build_args, stdout=Capture, stderr=Capture).output() catch {
+    let result = @process.run(
+      "moon",
+      build_args,
+      stdout=Collect,
+      stderr=Collect,
+    ) catch {
       err => {
         eprintln("error: failed to run `moon`: \{err}")
         return 1
       }
     }
-    let code = out.exit_code()
+    let code = result.exit_code
     if code != 0 {
-      eprintln(out.stdout() + out.stderr())
+      eprintln(
+        @utf8.decode_lossy(result.stdout_binary()) +
+        @utf8.decode_lossy(result.stderr_binary()),
+      )
     }
     code
   }
@@ -158,19 +167,19 @@ async fn Config::install(self : Config) -> Int32 {
   }
 
   // ---- install ----
-  @fs.mkdir(bin_dir, recursive=true, allow_exist=true) catch {
+  @fs.mkdir(bin_dir, recursive=true, allow_existing=true) catch {
     err => {
       eprintln("error: cannot create install directory '\{bin_dir}': \{err}")
       return 1
     }
   }
-  let data = @fs.read_file(artifact) catch {
+  let data = @fs.read_binary(artifact) catch {
     err => {
       eprintln("error: cannot read artifact '\{artifact}': \{err}")
       return 1
     }
   }
-  @fs.write_file(dest, data, create_mode=CreateOrTruncate, permission=0o755) catch {
+  @fs.write_binary(dest, data, create_mode=CreateOrTruncate, permission=0o755) catch {
     err => {
       eprintln("error: cannot write '\{dest}': \{err}")
       return 1
@@ -196,10 +205,12 @@ async fn locate_artifact_hint(
   script_dir : String,
   dry_args~ : Array[String],
 ) -> String? {
-  let out = @shell.Cmd("moon", dry_args, stdout=Capture, stderr=Capture).output() catch {
+  let result = @process.run("moon", dry_args, stdout=Collect, stderr=Collect) catch {
     _ => return None
   }
-  let text = out.stdout() + "\n" + out.stderr()
+  let text = @utf8.decode_lossy(result.stdout_binary()) +
+    "\n" +
+    @utf8.decode_lossy(result.stderr_binary())
   match find_link_target(text) {
     Some(candidate) => Some(resolve_link_target(candidate, script_dir~))
     None => None
